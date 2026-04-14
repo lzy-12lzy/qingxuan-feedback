@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>青轩反馈系统 · 灵动岛版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #f5f5f7; padding-top: 80px; padding-bottom: 40px; }
+        .dynamic-island-fixed { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 99999; width: auto; pointer-events: none; display: flex; justify-content: center; }
+        .dynamic-island { width: 200px; height: 44px; background: #000000; backdrop-filter: blur(20px); border-radius: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; transition: all 0.45s cubic-bezier(0.2, 0.9, 0.4, 1.3); cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); border: 0.5px solid rgba(255,255,255,0.3); pointer-events: auto; transform: translateZ(0) scale(1); will-change: transform, width, height, background; position: relative; overflow: hidden; }
+        .island-progress { position: absolute; left: 0; bottom: 0; height: 3px; width: 0%; background: linear-gradient(90deg, #af52de, #5856d6); transition: width 0.3s ease; z-index: 1; }
+        .dynamic-island.scanning { background: #5856d6; box-shadow: 0 0 20px rgba(88,86,214,0.4); }
+        .dynamic-island.robot-alert { background: #ff3b30 !important; animation: pulseWarn 0.6s infinite; }
+        .dynamic-island.pressed { transform: translateZ(0) scale(1.15); width: 280px; border-radius: 38px; }
+        .dynamic-island.pressed .island-fps, .dynamic-island.pressed .island-title { font-size: 17px; }
+        .dynamic-island.animate-expand { transition: all 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.3); width: 320px !important; height: 56px !important; border-radius: 42px !important; transform: translateZ(0) scale(1.08); box-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+        .dynamic-island.check-expand { transition: all 0.6s cubic-bezier(0.34, 1.2, 0.64, 1); transform: translateZ(0) scale(1.08); width: 300px !important; height: 70px !important; border-radius: 40px; background: #34c759 !important; box-shadow: 0 12px 25px rgba(52,199,89,0.3); }
+        .dynamic-island.check-expand .island-title { font-size: 20px; font-weight: 700; }
+        .checkmark-animation { position: absolute; right: 18px; top: 50%; transform: translateY(-50%) scale(0); font-size: 32px; transition: transform 0.3s ease-out 0.1s; }
+        .dynamic-island.check-expand .checkmark-animation { transform: translateY(-50%) scale(1); }
+        .dynamic-island.quick-shake-physics { animation: physicsShake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; background: #ff3b30; }
+        .dynamic-island.locked-warning { background: #ff3b30 !important; animation: pulseWarn 1s infinite; }
+        .dynamic-island.state-warning { background: #ff9500 !important; }
+        .dynamic-island.state-danger { background: #ff3b30 !important; background: #000 !important; }
+        @keyframes physicsShake { 0% { transform: translateX(0); } 15% { transform: translateX(-12px) scale(1.02); } 30% { transform: translateX(10px) scale(1.02); } 45% { transform: translateX(-8px) scale(1.01); } 60% { transform: translateX(6px); } 75% { transform: translateX(-4px); } 90% { transform: translateX(2px); } 100% { transform: translateX(0); } }
+        @keyframes pulseWarn { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+        .island-fps { font-family: 'SF Mono', monospace; font-size: 12px; font-weight: 600; color: #30d158; background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 20px; transition: font-size 0.3s; }
+        .island-title { font-size: 13px; font-weight: 600; color: white; white-space: nowrap; transition: all 0.2s; display: flex; align-items: center; gap: 6px; z-index: 2; }
+        .online-badge { background: rgba(48, 209, 88, 0.2); padding: 2px 8px; border-radius: 20px; font-size: 11px; color: #30d158; font-weight: 500; }
+        .container { max-width: 520px; margin: 0 auto; background: white; border-radius: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); overflow: hidden; }
+        .main-content { padding: 20px 20px 28px; }
+        .form-group { margin-bottom: 16px; }
+        label { font-size: 13px; font-weight: 500; color: #1c1c1e; margin-bottom: 6px; display: block; }
+        input, textarea, select { width: 100%; padding: 12px 14px; background: #f9f9fb; border: 1px solid #e5e5ea; border-radius: 14px; font-size: 15px; font-family: inherit; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: #007aff; background: white; box-shadow: 0 0 0 3px rgba(0,122,255,0.1); }
+        textarea { min-height: 90px; resize: vertical; }
+        .rating { display: flex; gap: 6px; flex-direction: row-reverse; justify-content: flex-end; }
+        .rating label { font-size: 26px; color: #d4d6d4; cursor: pointer; transition: transform 0.2s; }
+        .rating label:hover { transform: scale(1.15); }
+        .rating input:checked ~ label, .rating label:hover, .rating label:hover ~ label { color: #ffcc00; }
+        .btn { padding: 12px; border-radius: 16px; font-size: 15px; font-weight: 600; border: none; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: #007aff; color: white; }
+        .btn-primary:hover { background: #0051d5; }
+        .btn-secondary { background: #e9e9ef; color: #1c1c1e; }
+        .action-bar { display: flex; gap: 12px; margin-top: 20px; }
+        .action-bar .btn { flex: 1; margin-top: 0; }
+        .card-btn { background: linear-gradient(135deg, #f5af19, #f12711); color: white; }
+        .discuss-fab { position: fixed; bottom: 24px; right: 24px; width: 52px; height: 52px; border-radius: 26px; background: #007aff; border: none; color: white; font-size: 24px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,122,255,0.3); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .feedback-list { margin-top: 24px; }
+        .feedback-item { background: #f9f9fb; border-radius: 16px; padding: 12px; margin-bottom: 10px; border-left: 3px solid #007aff; }
+        .feedback-item h4 { font-size: 14px; margin-bottom: 6px; color: #007aff; }
+        .feedback-meta { font-size: 11px; color: #8e8e93; display: flex; justify-content: space-between; }
+        .empty-state { text-align: center; padding: 30px; color: #8e8e93; font-size: 14px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 32px; width: 90%; max-width: 460px; max-height: 80%; overflow-y: auto; padding: 20px; box-shadow: 0 20px 35px rgba(0,0,0,0.2); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e5e5ea; }
+        .close-modal { background: none; border: none; font-size: 26px; cursor: pointer; color: #8e8e93; }
+        .admin-item { background: #f9f9fb; border-radius: 16px; padding: 12px; margin-bottom: 10px; border-left: 3px solid #007aff; }
+        .delete-btn { background: #ff3b30; border: none; padding: 5px 10px; border-radius: 18px; color: white; font-size: 11px; margin-top: 6px; cursor: pointer; }
+        .clear-all-btn { background: #ff3b30; color: white; padding: 10px 14px; border-radius: 16px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; margin: 16px 0; transition: 0.2s; width: 100%; }
+        .clear-all-btn:hover { background: #d92f25; }
+        .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); color: white; padding: 8px 18px; border-radius: 30px; font-size: 13px; z-index: 999999; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; }
+        .toast.show { opacity: 1; }
+        .chat-message { background: #f9f9fb; border-radius: 20px; padding: 10px 14px; margin-bottom: 12px; border-left: 3px solid #34c759; }
+        .verifying-loader { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: white; animation: loader 1s infinite; }
+        @keyframes loader { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .honey-pot { position: absolute; opacity: 0; height: 0; width: 0; pointer-events: none; }
+        .change-pwd-btn { background: #5856d6; color: white; padding: 10px 14px; border-radius: 16px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; margin-bottom: 16px; transition: 0.2s; width: 100%; }
+        .change-pwd-btn:hover { background: #4a48c4; }
+        .pwd-manager-item { background: #f9f9fb; border-radius: 12px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .add-pwd-btn { background: #34c759; color: white; padding: 8px 12px; border-radius: 12px; border: none; cursor: pointer; margin-bottom: 12px; }
+        .pwd-strength-bar { height: 4px; border-radius: 2px; margin-top: 6px; background: #e5e5ea; overflow: hidden; }
+        .pwd-strength-level { height: 100%; width: 0%; transition: width 0.3s ease; }
+        .strength-weak { background: #ff3b30; width: 33%; }
+        .strength-medium { background: #ff9500; width: 66%; }
+        .strength-strong { background: #34c759; width: 100%; }
+        .two-factor-code { display: none; }
+        .security-info { font-size: 11px; color: #8e8e93; margin-top: 4px; }
+        .session-timeout-warning { color: #ff9500; font-size: 12px; margin-top: 8px; display: none; }
+        .session-timeout-warning.show { display: block; }
+        @media (max-width: 550px) { body { padding-top: 70px; } .dynamic-island { width: 180px; height: 42px; } .dynamic-island.pressed { width: 250px; } .dynamic-island.animate-expand { width: 280px !important; height: 52px !important; } .dynamic-island.check-expand { width: 280px !important; height: 65px !important; } .toast { white-space: normal; max-width: 80%; text-align: center; } }
+    </style>
+</head>
+<body>
+
+<div class="dynamic-island-fixed">
+    <div class="dynamic-island" id="dynamicIsland">
+        <div class="island-progress" id="islandProgress"></div>
+        <span class="island-fps" id="fpsCounter">0 fps</span>
+        <span class="island-title" id="islandTitleText">
+            青轩反馈系统
+            <span class="online-badge" id="onlineCountBadge">👥 0</span>
+        </span>
+        <div class="checkmark-animation" id="checkMarkAnim">✅</div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="main-content">
+        <form id="feedbackForm">
+            <div class="form-group">
+                <label>📝 反馈标题</label>
+                <input type="text" id="title" placeholder="简要概括" required>
+            </div>
+            <div class="form-group">
+                <label>📋 详细内容</label>
+                <textarea id="content" placeholder="请详细描述..." required></textarea>
+            </div>
+            <div class="form-group">
+                <label>⭐ 评分（可选）</label>
+                <div class="rating">
+                    <input type="radio" name="rating" value="5" id="star5"><label for="star5">★</label>
+                    <input type="radio" name="rating" value="4" id="star4"><label for="star4">★</label>
+                    <input type="radio" name="rating" value="3" id="star3"><label for="star3">★</label>
+                    <input type="radio" name="rating" value="2" id="star2"><label for="star2">★</label>
+                    <input type="radio" name="rating" value="1" id="star1"><label for="star1">★</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>🐧 QQ号 <span style="color:#ff3b30;">*</span></label>
+                <input type="text" id="qq" placeholder="5-11位数字" required>
+                <span id="qqError" style="font-size: 12px; color: #ff3b30; display: none;">QQ号格式不正确</span>
+            </div>
+            <div class="form-group">
+                <label>🏷️ 反馈类型</label>
+                <select id="type">
+                    <option value="suggestion">💡 建议</option>
+                    <option value="bug">🐛 Bug反馈</option>
+                    <option value="question">❓ 咨询</option>
+                    <option value="other">📌 其他</option>
+                </select>
+            </div>
+            <input type="text" class="honey-pot" id="honeyPot">
+            <button type="submit" class="btn btn-primary">✈️ 提交反馈</button>
+        </form>
+
+        <div class="action-bar">
+            <button class="btn btn-secondary" id="adminBtn">🔐 管理员</button>
+            <button class="btn card-btn" id="cardBtn">🃏 卡网通道</button>
+        </div>
+
+        <div class="feedback-list" id="feedbackList">
+            <div class="empty-state">✨ 暂无反馈，来写下第一条吧～</div>
+        </div>
+    </div>
+</div>
+
+<button class="discuss-fab" id="openDiscussBtn">💬</button>
+
+<div class="modal" id="realtimeChatModal">...</div>
+<div class="modal" id="adminModal">...</div>
+<div class="modal" id="changePwdModal">...</div>
+<div class="modal" id="passwordModal">...</div>
+<div class="toast" id="toast"></div>
+
+<script>
+    const DOM = {
+        island: document.getElementById('dynamicIsland'),
+        islandProgress: document.getElementById('islandProgress'),
+        islandTitle: document.getElementById('islandTitleText'),
+        checkMark: document.getElementById('checkMarkAnim'),
+        onlineBadge: document.getElementById('onlineCountBadge'),
+        fpsCounter: document.getElementById('fpsCounter'),
+        feedbackForm: document.getElementById('feedbackForm'),
+        title: document.getElementById('title'),
+        content: document.getElementById('content'),
+        qq: document.getElementById('qq'),
+        type: document.getElementById('type'),
+        feedbackList: document.getElementById('feedbackList'),
+    };
+
+    const API_BASE_URL = '';
+
+    function animateIslandExpand() { DOM.island.classList.add('animate-expand'); setTimeout(()=> DOM.island.classList.remove('animate-expand'), 550); }
+    function updateIslandTitle(text) { DOM.islandTitle.innerHTML = `${text} `; DOM.islandTitle.appendChild(DOM.onlineBadge); setTimeout(() => { DOM.islandTitle.innerHTML = `青轩反馈系统 `; DOM.islandTitle.appendChild(DOM.onlineBadge); }, 2200); }
+    function showSuccessCheckWithDrop() { DOM.island.classList.add('check-expand'); setTimeout(() => DOM.island.classList.remove('check-expand'), 2000); }
+    function showToast(msg) { const toast = document.getElementById('toast'); toast.textContent = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2000); }
+    
+    DOM.island.addEventListener('mousedown', () => DOM.island.classList.add('pressed'));
+    DOM.island.addEventListener('mouseup', () => DOM.island.classList.remove('pressed'));
+    DOM.island.addEventListener('mouseleave', () => DOM.island.classList.remove('pressed'));
+
+    async function loadFeedbacks() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/feedbacks`);
+            const list = await response.json();
+            if (list.length === 0) {
+                DOM.feedbackList.innerHTML = `<div class="empty-state">✨ 暂无反馈，来写下第一条吧～</div>`;
+                return;
+            }
+            DOM.feedbackList.innerHTML = list.map(item => `
+                <div class="feedback-item">
+                    <h4>${item.title}</h4>
+                    <p style="font-size:13px; margin-bottom:6px;">${item.content}</p>
+                    <div class="feedback-meta">
+                        <span>QQ：${item.qq}</span>
+                        <span>${item.time}</span>
+                    </div>
+                </div>
+            `).join('');
+        } catch (error) {
+            DOM.feedbackList.innerHTML = `<div class="empty-state">❌ 网络错误或服务器未响应</div>`;
+        }
+    }
+
+    DOM.feedbackForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            title: DOM.title.value,
+            content: DOM.content.value,
+            qq: DOM.qq.value,
+            type: DOM.type.value,
+            time: new Date().toLocaleString()
+        };
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/feedback`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                animateIslandExpand();
+                showSuccessCheckWithDrop();
+                updateIslandTitle('✅ 反馈提交成功');
+                showToast('反馈已提交！');
+                DOM.feedbackForm.reset();
+                loadFeedbacks();
+            } else {
+                throw new Error('提交失败');
+            }
+        } catch (error) {
+            updateIslandTitle('❌ 提交失败');
+            showToast('请检查网络连接');
+        }
+    });
+
+    loadFeedbacks();
+</script>
+</body>
+</html>
